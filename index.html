@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pomodoro Timer</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.6s ease;
+  }
+
+  body.focus-mode { background-color: #f0f4f3; color: #2c3e3a; }
+  body.break-mode { background-color: #e8f5e9; color: #1b5e20; }
+
+  .container {
+    width: 100%;
+    max-width: 480px;
+    padding: 2.5rem 2rem;
+    text-align: center;
+  }
+
+  h1 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    margin-bottom: 2rem;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  /* Timer display */
+  .timer-display {
+    font-size: 6rem;
+    font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+    line-height: 1;
+    margin-bottom: 2rem;
+    user-select: none;
+  }
+
+  /* Slider area */
+  .slider-section {
+    margin-bottom: 1.8rem;
+  }
+
+  .slider-section label {
+    display: block;
+    font-size: 0.85rem;
+    opacity: 0.6;
+    margin-bottom: 0.5rem;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    justify-content: center;
+  }
+
+  .slider-row span {
+    font-size: 1rem;
+    font-weight: 500;
+    min-width: 3.5rem;
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 240px;
+    height: 6px;
+    border-radius: 3px;
+    background: #c8d6d0;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #5a8a7a;
+    cursor: pointer;
+    border: none;
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #5a8a7a;
+    cursor: pointer;
+    border: none;
+  }
+
+  /* Alarm selector */
+  .alarm-section {
+    margin-bottom: 1.8rem;
+  }
+
+  .alarm-section label {
+    display: block;
+    font-size: 0.85rem;
+    opacity: 0.6;
+    margin-bottom: 0.5rem;
+  }
+
+  .alarm-options {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .alarm-btn {
+    padding: 0.4rem 1rem;
+    border: 1.5px solid #a0bbb0;
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .alarm-btn:hover { background: rgba(90, 138, 122, 0.1); }
+  .alarm-btn.active { background: #5a8a7a; color: #fff; border-color: #5a8a7a; }
+
+  /* Break activity input */
+  .activity-section {
+    margin-bottom: 2rem;
+  }
+
+  .activity-section label {
+    display: block;
+    font-size: 0.85rem;
+    opacity: 0.6;
+    margin-bottom: 0.5rem;
+  }
+
+  .activity-section input[type="text"] {
+    width: 100%;
+    max-width: 340px;
+    padding: 0.6rem 1rem;
+    border: 1.5px solid #a0bbb0;
+    border-radius: 8px;
+    background: rgba(255,255,255,0.6);
+    color: inherit;
+    font-size: 0.95rem;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .activity-section input[type="text"]:focus {
+    border-color: #5a8a7a;
+  }
+
+  .activity-section input[type="text"]::placeholder {
+    opacity: 0.4;
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 0.6rem;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+
+  .ctrl-btn {
+    padding: 0.65rem 1.6rem;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .ctrl-btn:active { transform: scale(0.96); }
+
+  .btn-start { background: #5a8a7a; color: #fff; }
+  .btn-start:hover { background: #4a7a6a; }
+
+  .btn-pause { background: #d4a85a; color: #fff; }
+  .btn-pause:hover { background: #c49a4a; }
+
+  .btn-reset { background: transparent; color: #5a8a7a; border: 1.5px solid #a0bbb0; }
+  .btn-reset:hover { background: rgba(90,138,122,0.08); }
+
+  /* Break mode overlay */
+  .break-banner {
+    display: none;
+    margin-bottom: 1.5rem;
+  }
+
+  .break-banner.visible { display: block; }
+
+  .break-banner h2 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+  }
+
+  .break-activity-display {
+    font-size: 1.2rem;
+    font-weight: 400;
+    opacity: 0.85;
+    padding: 0.8rem 1.2rem;
+    background: rgba(27, 94, 32, 0.08);
+    border-radius: 8px;
+    display: inline-block;
+    margin-top: 0.3rem;
+  }
+
+  /* Hide settings during break */
+  body.break-mode .slider-section,
+  body.break-mode .alarm-section,
+  body.break-mode .activity-section { display: none; }
+</style>
+</head>
+<body class="focus-mode">
+<div class="container">
+  <h1>Pomodoro</h1>
+
+  <div class="break-banner" id="breakBanner">
+    <h2>Time for a break!</h2>
+    <div class="break-activity-display" id="breakActivityDisplay"></div>
+  </div>
+
+  <div class="timer-display" id="timerDisplay">25:00</div>
+
+  <div class="slider-section">
+    <label>Duration</label>
+    <div class="slider-row">
+      <input type="range" id="durationSlider" min="0" max="60" value="25">
+      <span id="durationLabel">25 min</span>
+    </div>
+  </div>
+
+  <div class="alarm-section">
+    <label>Alarm sound</label>
+    <div class="alarm-options">
+      <button class="alarm-btn active" data-alarm="urgent">Urgent</button>
+      <button class="alarm-btn" data-alarm="moderate">Moderate</button>
+      <button class="alarm-btn" data-alarm="gentle">Gentle</button>
+    </div>
+  </div>
+
+  <div class="activity-section">
+    <label>What will you do during your break?</label>
+    <input type="text" id="activityInput" placeholder="e.g. Read a book, stretch, grab coffee">
+  </div>
+
+  <div class="controls">
+    <button class="ctrl-btn btn-start" id="btnStart">Start</button>
+    <button class="ctrl-btn btn-pause" id="btnPause" style="display:none">Pause</button>
+    <button class="ctrl-btn btn-reset" id="btnReset">Reset</button>
+  </div>
+</div>
+
+<script>
+  const display = document.getElementById('timerDisplay');
+  const slider = document.getElementById('durationSlider');
+  const durationLabel = document.getElementById('durationLabel');
+  const activityInput = document.getElementById('activityInput');
+  const btnStart = document.getElementById('btnStart');
+  const btnPause = document.getElementById('btnPause');
+  const btnReset = document.getElementById('btnReset');
+  const breakBanner = document.getElementById('breakBanner');
+  const breakActivityDisplay = document.getElementById('breakActivityDisplay');
+  const alarmBtns = document.querySelectorAll('.alarm-btn');
+
+  let totalSeconds = 25 * 60;
+  let remainingSeconds = totalSeconds;
+  let intervalId = null;
+  let running = false;
+  let selectedAlarm = 'urgent';
+  let audioCtx = null;
+  let alarmTimeout = null;
+
+  function ensureAudioCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function updateDisplay() {
+    display.textContent = formatTime(remainingSeconds);
+  }
+
+  // Slider
+  slider.addEventListener('input', function () {
+    if (running) return;
+    const mins = parseInt(this.value);
+    durationLabel.textContent = mins + ' min';
+    totalSeconds = mins * 60;
+    remainingSeconds = totalSeconds;
+    updateDisplay();
+  });
+
+  // Alarm selection
+  alarmBtns.forEach(btn => {
+    btn.addEventListener('click', function () {
+      if (running) return;
+      alarmBtns.forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      selectedAlarm = this.dataset.alarm;
+    });
+  });
+
+  // Controls
+  btnStart.addEventListener('click', startTimer);
+  btnPause.addEventListener('click', pauseTimer);
+  btnReset.addEventListener('click', resetTimer);
+
+  function startTimer() {
+    if (running) return;
+    if (remainingSeconds <= 0) return;
+    running = true;
+    btnStart.style.display = 'none';
+    btnPause.style.display = '';
+    slider.disabled = true;
+    alarmBtns.forEach(b => { b.style.pointerEvents = 'none'; b.style.opacity = '0.5'; });
+
+    intervalId = setInterval(function () {
+      remainingSeconds--;
+      updateDisplay();
+      if (remainingSeconds <= 0) {
+        clearInterval(intervalId);
+        intervalId = null;
+        running = false;
+        onTimerEnd();
+      }
+    }, 1000);
+  }
+
+  function pauseTimer() {
+    if (!running) return;
+    running = false;
+    clearInterval(intervalId);
+    intervalId = null;
+    btnPause.style.display = 'none';
+    btnStart.style.display = '';
+  }
+
+  function resetTimer() {
+    running = false;
+    if (intervalId) { clearInterval(intervalId); intervalId = null; }
+    if (alarmTimeout) { clearTimeout(alarmTimeout); alarmTimeout = null; }
+    remainingSeconds = totalSeconds;
+    updateDisplay();
+    btnPause.style.display = 'none';
+    btnStart.style.display = '';
+    slider.disabled = false;
+    alarmBtns.forEach(b => { b.style.pointerEvents = ''; b.style.opacity = ''; });
+    document.body.className = 'focus-mode';
+    breakBanner.classList.remove('visible');
+  }
+
+  function onTimerEnd() {
+    // Switch to break mode
+    document.body.className = 'break-mode';
+    btnPause.style.display = 'none';
+    btnStart.style.display = '';
+
+    const activity = activityInput.value.trim();
+    if (activity) {
+      breakActivityDisplay.textContent = activity;
+      breakActivityDisplay.style.display = '';
+    } else {
+      breakActivityDisplay.style.display = 'none';
+    }
+    breakBanner.classList.add('visible');
+
+    playAlarm(selectedAlarm);
+  }
+
+  // ---- Alarm Sounds via Web Audio API ----
+
+  function playAlarm(type) {
+    const ctx = ensureAudioCtx();
+    if (type === 'urgent') playUrgent(ctx);
+    else if (type === 'moderate') playModerate(ctx);
+    else playGentle(ctx);
+  }
+
+  function playUrgent(ctx) {
+    // Harsh repeating beeps for ~4 seconds
+    const beepCount = 12;
+    const beepOn = 0.12;
+    const beepOff = 0.08;
+    for (let i = 0; i < beepCount; i++) {
+      const start = ctx.currentTime + i * (beepOn + beepOff);
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.35, start);
+      gain.gain.setValueAtTime(0, start + beepOn);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + beepOn + 0.01);
+    }
+    // Second wave slightly higher pitch
+    for (let i = 0; i < beepCount; i++) {
+      const start = ctx.currentTime + i * (beepOn + beepOff) + 0.06;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.value = 1100;
+      gain.gain.setValueAtTime(0.2, start);
+      gain.gain.setValueAtTime(0, start + beepOn * 0.5);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + beepOn);
+    }
+  }
+
+  function playModerate(ctx) {
+    // Pleasant chime tones
+    const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+    notes.forEach(function (freq, i) {
+      const start = ctx.currentTime + i * 0.4;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.3, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 1.0);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 1.1);
+    });
+  }
+
+  function playGentle(ctx) {
+    // Soft rising tone
+    const start = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(400, start);
+    osc.frequency.exponentialRampToValueAtTime(800, start + 1.5);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.2, start + 0.5);
+    gain.gain.exponentialRampToValueAtTime(0.001, start + 2.5);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 2.6);
+  }
+</script>
+</body>
+</html>
